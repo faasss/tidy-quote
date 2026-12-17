@@ -1,0 +1,36 @@
+name: thumbnail
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/thumbnail.yml"
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Typst
+        run: |
+          curl -L -o typst.tar.xz https://github.com/typst/typst/releases/latest/download/typst-x86_64-unknown-linux-musl.tar.xz
+          tar -xf typst.tar.xz
+          sudo mv typst-x86_64-unknown-linux-musl/typst /usr/local/bin/typst
+          typst --version
+      - name: Render thumbnail
+        run: |
+          PKG="$HOME/.cache/typst/packages/preview/tidy-quote/0.1.0"
+          mkdir -p "$PKG/template"
+          cp typst.toml lib.typ README.md LICENSE "$PKG/"
+          cp template/main.typ "$PKG/template/"
+          typst compile template/main.typ thumbnail.png --ppi 200 --pages 1
+          file thumbnail.png
+          ls -l thumbnail.png
+      - name: Commit thumbnail
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add thumbnail.png
+          git commit -m "Add thumbnail" || echo "no changes"
+          git push
+
